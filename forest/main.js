@@ -311,7 +311,7 @@ function instrumentation(now) {
 }
 async function start() {
   progress(9, 'Preparing the riverbed');
-  const env = await new RGBELoader().loadAsync('./hdri/je_gray_02_2k.hdr');
+  const env = await new RGBELoader().loadAsync('../hdri/je_gray_02_2k.hdr');
   env.mapping = T.EquirectangularReflectionMapping;
   scene.environment = env;
   await ground(scene, sky.c);
