@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ADG Studios · Stillwater</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./forest/style.css" />
+    <script type="importmap">
+      {
+        "imports": { "three": "./forest/vendor/three.module.min.js", "three/addons/": "./forest/vendor/" }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="loading">
+      <b>ADG STUDIOS</b>
+      <h1>Stillwater</h1>
+      <progress id="progress" max="100" value="2"></progress>
+      <span id="status">Opening the forest</span>
+    </div>
+    <div id="error" role="alert" hidden></div>
+    <div id="ui">
+      <header>
+        <div class="signature">
+          <svg viewBox="0 0 40 34" width="36" height="32">
+            <path d="M2 29 13 9l5 9M11 29 25 4l13 25H19l6-11 3 6" /></svg
+          >ADG STUDIOS
+        </div>
+        <div class="meter"><i></i><strong id="fps">–</strong> FPS</div>
+      </header>
+      <div id="dock">
+        <section hidden>
+          <div class="heading">
+            Scene controls<button id="close" aria-label="Close controls">×</button>
+          </div>
+          <div class="tabs">
+            <button aria-pressed="true" data-page="display">Quality</button>
+            <button aria-pressed="false" data-page="world">Scene</button>
+            <button aria-pressed="false" data-page="photo">Filters</button>
+          </div>
+          <div id="display" class="page">
+            <label
+              >Preset<select id="preset">
+                <option>Performance</option>
+                <option>Balanced</option>
+                <option selected>High</option>
+                <option>Ultra</option>
+                <option disabled>Custom</option>
+              </select></label
+            >
+            <label
+              >Render scale<select id="quality">
+                <option value="0">Auto · 60 FPS</option>
+                <option value="1">Native</option>
+                <option value="0.85">85%</option>
+                <option value="0.77">77%</option>
+                <option value="0.67">67%</option>
+                <option value="0.5">50%</option>
+              </select></label
+            >
+            <label
+              >Upscaling<select id="upscale">
+                <option value="gsr">Snapdragon GSR 1.0</option>
+                <option value="linear">Off · Bilinear</option>
+              </select></label
+            >
+            <label
+              >GSR sharpness<input id="gsrSharp" type="range" min="1" max="2" step=".05" value="1.45"
+            /></label>
+            <label>Edge threshold<input id="edge" type="range" min="1" max="32" value="8" /></label>
+            <hr />
+            <label
+              >Anti-aliasing<select id="aa">
+                <option value="taa">Temporal AA</option>
+                <option value="fxaa">Spatial AA</option>
+                <option value="off">Off</option>
+              </select></label
+            >
+            <label
+              >Shadow map<select id="shadows">
+                <option>1024</option>
+                <option selected>2048</option>
+                <option>3072</option>
+                <option>4096</option>
+              </select></label
+            >
+            <label
+              >Reflections<select id="reflection">
+                <option value="640">Low · 640</option>
+                <option value="896">Medium · 896</option>
+                <option value="1152" selected>High · 1152</option>
+                <option value="1600">Ultra · 1600</option>
+              </select></label
+            >
+            <label
+              >Ray samples<select id="steps">
+                <option>12</option>
+                <option selected>24</option>
+                <option>40</option>
+              </select></label
+            >
+            <label
+              >Contact shading<input id="ao" type="range" min="0" max="2" step=".05" value="1.1"
+            /></label>
+          </div>
+          <div id="world" class="page" hidden>
+            <label
+              >Camera<select id="mode">
+                <option>Orbit 360°</option>
+                <option>River flight</option>
+                <option>Free explore</option>
+                <option>Springbok</option>
+              </select></label
+            >
+            <small id="hint" hidden>Drag to orbit · Scroll to zoom · WASD to move · Q/E for height</small>
+            <label
+              >Travel speed<input id="speed" type="range" min="0" max="3" step=".05" value="1"
+            /></label>
+            <label
+              >Time of day<input id="hour" type="range" min="0" max="23.99" step=".01" value="6.91"
+            /></label>
+            <label
+              >Time-lapse<select id="rate">
+                <option value="0">Hold time</option>
+                <option selected value="360">6 min / day</option>
+                <option value="120">2 min / day</option>
+                <option value="30">30 sec / day</option>
+              </select></label
+            >
+            <label
+              >Weather<select id="weather">
+                <option>Auto</option>
+                <option>Clear</option>
+                <option>Mist</option>
+                <option>Rain</option>
+              </select></label
+            >
+            <label>Wind<input id="wind" type="range" min="0" max="2" value=".85" step=".05" /></label>
+            <label>Mist<input id="fog" type="range" min=".2" max="2" value="1" step=".05" /></label>
+            <hr />
+            <label
+              >Sun intensity<input id="sunPower" type="range" min="0" max="2" value="1" step=".05"
+            /></label>
+            <label
+              >Sun size<input id="sunSize" type="range" min=".4" max="2.5" value="1.25" step=".05"
+            /></label>
+            <label
+              >Sun rays<input id="rays" type="range" min="0" max="2.5" value="1.15" step=".05"
+            /></label>
+            <label
+              >Water clarity<input id="clarity" type="range" min=".2" max="2" value="1.1" step=".05"
+            /></label>
+            <label>Ripples<input id="waves" type="range" min="0" max="2" value="1" step=".05" /></label>
+          </div>
+          <div id="photo" class="page" hidden>
+            <label
+              >Film look<select id="look">
+                <option>Natural</option>
+                <option>Golden hour</option>
+                <option>Evergreen</option>
+                <option>Cinema</option>
+                <option>Monochrome</option>
+              </select></label
+            >
+            <label
+              >Exposure<input id="exposure" type="range" min=".35" max="2.2" value="1" step=".05"
+            /></label>
+            <label
+              >Contrast<input id="contrast" type="range" min=".5" max="1.6" value="1.06" step=".01"
+            /></label>
+            <label
+              >Saturation<input id="saturation" type="range" min="0" max="2" value="1.04" step=".01"
+            /></label>
+            <label
+              >Temperature<input id="warmth" type="range" min="-1" max="1" value="0" step=".01"
+            /></label>
+            <label
+              >Sharpness<input id="sharp" type="range" min="0" max="1" value=".27" step=".01"
+            /></label>
+            <hr />
+            <label
+              >Depth of field<select id="focusMode">
+                <option>Auto</option>
+                <option>Manual</option>
+                <option>Off</option>
+              </select></label
+            >
+            <label>Focus (m)<input id="focus" type="range" min="1" max="40" value="8" step=".1" /></label>
+            <label
+              >Lens blur<input id="aperture" type="range" min="0" max="2" value="1" step=".05"
+            /></label>
+            <label>Bloom<input id="bloom" type="range" min="0" max="2" value=".64" step=".01" /></label>
+            <label
+              >Vignette<input id="vignette" type="range" min="0" max="1" value=".46" step=".01"
+            /></label>
+            <label
+              >Film grain<input id="grain" type="range" min="0" max="1" value=".11" step=".01"
+            /></label>
+          </div>
+          <hr />
+          <button id="reset">Reset this tab</button>
+          <small id="stats"></small>
+          <small>H hides controls · Space pauses · P saves PNG</small>
+        </section>
+        <nav>
+          <button id="play" aria-label="Pause" title="Play / pause (Space)">
+            <svg><path id="playIcon" d="M8 5v14M16 5v14" stroke-width="3.5" /></svg>
+          </button>
+          <button id="cam" title="Switch camera (C)">
+            <svg>
+              <ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-27 12 12)" />
+              <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+              <path d="m16 4 4 1-2 4" /></svg
+            ><span>Orbit 360°</span>
+          </button>
+          <div class="divider"></div>
+          <button id="sky" title="Time and weather">
+            <svg id="weatherIcon"></svg><time>06:54</time>
+          </button>
+          <div class="divider"></div>
+          <button id="settings" aria-label="Scene controls" title="Scene controls">
+            <svg>
+              <path d="M3 7h4m5 0h9M3 17h10m5 0h3" />
+              <circle cx="9.5" cy="7" r="2.5" />
+              <circle cx="15.5" cy="17" r="2.5" />
+            </svg>
+          </button>
+          <button id="capture" aria-label="Save PNG" title="Save PNG (P)">
+            <svg>
+              <path d="M3 7h4l2-3h6l2 3h4v13H3Z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </button>
+          <button id="full" aria-label="Fullscreen" title="Fullscreen (F)">
+            <svg><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" /></svg>
+          </button>
+        </nav>
+      </div>
+    </div>
+    <script>
+      function report(e) {
+        const el = document.getElementById('error');
+        el.textContent =
+          'Stillwater could not start. ' +
+          (e.message || e.reason || 'Check WebGL 2 and the local scene files.');
+        el.hidden = false;
+      }
+      addEventListener('error', report);
+      addEventListener('unhandledrejection', report);
+      if (location.protocol === 'file:')
+        report({ message: 'Run python3 build_and_run_forest.py from the project folder.' });
+    </script>
+    <script type="module" src="./forest/main.js"></script>
+  </body>
+</html>
