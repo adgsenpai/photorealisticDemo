@@ -42,6 +42,7 @@
           <div id="display" class="page">
             <label
               >Preset<select id="preset">
+                <option>Adaptive</option>
                 <option>Performance</option>
                 <option>Balanced</option>
                 <option selected>High</option>
@@ -201,6 +202,8 @@
           <hr />
           <button id="reset">Reset this tab</button>
           <small id="stats"></small>
+          <small id="device"></small>
+          <small><a id="detail" style="color:inherit"></a></small>
           <small>H hides controls · Space pauses · P saves PNG</small>
         </section>
         <nav>
@@ -251,6 +254,6 @@
       if (location.protocol === 'file:')
         report({ message: 'Run python3 build_and_run_forest.py from the project folder.' });
     </script>
-    <script type="module" src="./main.js?v=4"></script>
+    <script type="module" src="./main.js?v=5"></script>
   </body>
 </html>

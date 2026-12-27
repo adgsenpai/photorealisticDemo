@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { height, contact, smooth } from './terrain.js';
+import { height, contact, smooth } from './terrain.js?v=5';
 
 // The Mint GLB is a single static mesh. Work in its local coordinates (+Z forward)
 // to fit a pose to the slope, then bind the skin to a short articulated spine.

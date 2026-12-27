@@ -42,7 +42,7 @@ export function meadow(x, z) {
   );
 }
 
-export async function ground(scene, climate) {
+export async function ground(scene, climate, compact) {
   const maps = await Promise.all(
     ['diff', 'nor', 'rough'].map(async (key) => {
       const t = await new T.TextureLoader().loadAsync(
@@ -55,7 +55,7 @@ export async function ground(scene, climate) {
     }),
   );
   // A dense grid along the waterline, progressively coarser towards the hills.
-  const geo = new T.PlaneGeometry(2, 2, 352, 420).rotateX(-Math.PI / 2);
+  const geo = new T.PlaneGeometry(2, 2, compact ? 160 : 352, compact ? 210 : 420).rotateX(-Math.PI / 2);
   const pos = geo.attributes.position,
     uv = geo.attributes.uv,
     colors = [];

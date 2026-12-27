@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { height } from './terrain.js';
+import { height } from './terrain.js?v=5';
 
 // Periodic slopes of a short, wind-driven wave field. Integer frequencies
 // tile seamlessly. Separate X/Z tables avoid per-texel trigonometry.
@@ -46,8 +46,8 @@ function makeBrookNormal() {
   tex.needsUpdate = true;
   return tex;
 }
-export function creek(scene, c, sun) {
-  const geo = new T.PlaneGeometry(28, 142, 184, 800),
+export function creek(scene, c, sun, compact) {
+  const geo = new T.PlaneGeometry(28, 142, compact ? 84 : 184, compact ? 270 : 800),
     pos = geo.attributes.position;
   const depths = [];
   for (let i = 0; i < pos.count; i++) depths.push(-height(pos.getX(i), -pos.getY(i)));
@@ -174,7 +174,10 @@ export function creek(scene, c, sun) {
       }`,
     }),
   );
-  let capture;
+  let capture,
+    lastReflection = -Infinity;
+  const lastEye = new T.Vector3(),
+    lastAim = new T.Quaternion();
   uniforms.bed = { value: null };
   const reflect = water.onBeforeRender;
   water.onBeforeRender = (...args) => {
@@ -194,7 +197,20 @@ export function creek(scene, c, sun) {
     renderer.render(copyPass, copyCam);
     renderer.setRenderTarget(target);
     uniforms.shade.value = sun.shadow.map.texture;
-    reflect(...args);
+    // Keep the previous projection together with its reflection between
+    // updates. Wave normals and refraction still animate on every frame.
+    const camera = args[2];
+    if (
+      !compact ||
+      performance.now() - lastReflection > 48 ||
+      lastEye.distanceToSquared(camera.position) > 0.16 ||
+      lastAim.angleTo(camera.quaternion) > 0.09
+    ) {
+      reflect(...args);
+      lastReflection = performance.now();
+      lastEye.copy(camera.position);
+      lastAim.copy(camera.quaternion);
+    }
   };
   scene.add(water);
   return water;

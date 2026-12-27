@@ -1,12 +1,12 @@
-import { herd } from './springbok.js?v=2';
+import { herd } from './springbok.js?v=5';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js?v=2';
-import { ground, river, height } from './terrain.js?v=3';
-import { atmosphere } from './atmosphere.js?v=2';
-import { creek } from './water.js?v=2';
-import { vegetation } from './vegetation.js?v=2';
-import { lens } from './lens.js?v=2';
+import { ground, river, height } from './terrain.js?v=5';
+import { atmosphere } from './atmosphere.js?v=5';
+import { creek } from './water.js?v=5';
+import { vegetation } from './vegetation.js?v=5';
+import { lens } from './lens.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const options = {};
@@ -21,6 +21,30 @@ function progress(n, msg) {
   $('status').textContent = msg;
 }
 const renderer = new T.WebGLRenderer({ powerPreference: 'high-performance' });
+// The browser chooses the adapter. The same laptop can expose Intel in a
+// regular window and NVIDIA under PRIME. Let users override the geometry path.
+const gl = renderer.getContext();
+const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+const adapter = debugInfo
+  ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+  : gl.getParameter(gl.RENDERER);
+const detail = new URL(location.href);
+const profile = detail.searchParams.get('detail');
+const compact =
+  profile === 'compact' ||
+  (profile !== 'full' &&
+    (!debugInfo ||
+      /Intel|SwiftShader|llvmpipe|Adreno|Mali|PowerVR|Apple GPU|Radeon\(TM\) Graphics/i.test(adapter)));
+const deviceName = adapter
+  .replace(/^ANGLE\s*\([^,]+, /, '')
+  .replace(/, (OpenGL|D3D|Vulkan).*$/, '')
+  .replace(/ Direct3D.*$/, '');
+$('device').textContent = deviceName + (compact ? ' · Compact forest' : ' · Full forest');
+detail.searchParams.set('detail', compact ? 'full' : 'compact');
+$('detail').href = detail.href;
+$('detail').textContent = compact
+  ? 'Reload with full tree models'
+  : 'Reload with compact trees for faster rendering';
 renderer.info.autoReset = false;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -40,8 +64,8 @@ controls.enableDamping = true;
 controls.maxDistance = 36;
 controls.maxPolarAngle = 1.69;
 const sky = atmosphere(scene),
-  post = lens(renderer, scene, camera, sky);
-const maxScale = () => Math.min(1, Math.sqrt(2304000 / (innerWidth * innerHeight)));
+  post = lens(renderer, scene, camera, sky, compact);
+const maxScale = () => Math.min(1, Math.sqrt((compact ? 810000 : 2304000) / (innerWidth * innerHeight)));
 let scale = maxScale(),
   paused = false,
   elapsed = 0,
@@ -148,6 +172,7 @@ $('sky').onclick = () => {
   toggle(true);
 };
 const presets = {
+  Adaptive: [0, 1024, 640, 12, 0.7],
   Performance: [0.67, 1024, 640, 12, 0.7],
   Balanced: [0.85, 2048, 896, 24, 0.9],
   High: [0, 2048, 1152, 24, 1.1],
@@ -190,6 +215,7 @@ $('reset').onclick = () => {
         : ([...el.options].find((o) => o.defaultSelected) || el.options[0]).value;
     setValue(el.id, value);
   }
+  if (compact && tab === 'display') setValue('preset', 'Adaptive');
   applying = false;
 };
 for (const el of document.querySelectorAll('input[type=range]')) {
@@ -297,7 +323,10 @@ function instrumentation(now) {
   if (!options.quality && !document.hidden && now - lastStats < 1500) {
     const old = scale;
     if (fps < 55) {
-      scale = Math.max(0.52 * maxScale(), scale * (fps < 46 ? 0.84 : 0.94));
+      scale = Math.max(
+        compact ? Math.min(0.46, 0.78 * maxScale()) : 0.52 * maxScale(),
+        scale * (fps < 46 ? 0.84 : 0.94),
+      );
       fast = 0;
     } else if (fps < 59) fast = 0;
     else if (++fast >= 5) {
@@ -310,12 +339,11 @@ function instrumentation(now) {
   frameCount = 0;
 }
 async function start() {
+  if (compact) setValue('preset', 'Adaptive');
   progress(9, 'Preparing the riverbed');
-  const env = await new RGBELoader().loadAsync('../hdri/je_gray_02_2k_v2.hdr');
-  env.mapping = T.EquirectangularReflectionMapping;
-  scene.environment = env;
-  await ground(scene, sky.c);
-  const water = creek(scene, sky.c, sky.sun);
+  const lighting = new RGBELoader().loadAsync('../hdri/je_gray_02_2k_v2.hdr');
+  const floor = ground(scene, sky.c, compact);
+  const water = creek(scene, sky.c, sky.sun, compact);
   function resources() {
     const sh = sky.sun.shadow;
     if (sh.mapSize.x !== options.shadows) {
@@ -335,10 +363,20 @@ async function start() {
   $('shadows').addEventListener('input', resources);
   addEventListener('resize', resources);
   resources();
-  const forest = await vegetation(scene, renderer, sky.c, (n) =>
-    progress(16 + n * 7, 'Growing the forest · ' + n + ' / 10'),
-  );
-  const wildlife = await herd(scene);
+  const [env, forest, wildlife] = await Promise.all([
+    lighting,
+    vegetation(
+      scene,
+      renderer,
+      sky.c,
+      (n) => progress(16 + n * 7, 'Growing the forest · ' + n + ' / 10'),
+      compact,
+    ),
+    herd(scene),
+    floor,
+  ]);
+  env.mapping = T.EquirectangularReflectionMapping;
+  scene.environment = env;
   progress(94, 'Warming up the lighting');
   let previous;
   function tick(now) {
@@ -347,10 +385,14 @@ async function start() {
     elapsed += step;
     if (options.rate) hours = (hours + (step * 24) / options.rate) % 24;
     updateCamera(controls.enabled ? dt : step);
+    camera.updateMatrixWorld();
     forest(camera);
     wildlife(elapsed, camera);
     sky.update(hours, elapsed, step, options, camera);
-    if (elapsed - lastShadow > (options.rate === 30 ? 0.03 : 0.095)) {
+    if (
+      elapsed - lastShadow >
+      (compact ? (options.rate === 30 ? 0.09 : 0.22) : options.rate === 30 ? 0.03 : 0.095)
+    ) {
       renderer.shadowMap.needsUpdate = true;
       lastShadow = elapsed;
     }

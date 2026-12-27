@@ -1,6 +1,17 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { range, random, smooth, river, width, bank, meadow, height, slope, contact } from './terrain.js';
+import {
+  range,
+  random,
+  smooth,
+  river,
+  width,
+  bank,
+  meadow,
+  height,
+  slope,
+  contact,
+} from './terrain.js?v=5';
 
 const up = new T.Vector3(0, 1, 0);
 const assets = [
@@ -87,8 +98,33 @@ function bakeTree(renderer, tree) {
   renderer.render(stage, cam);
   renderer.setRenderTarget(null);
   stage.remove(tree);
+  return treeCards(target.texture, w, h);
+}
+
+// Pre-rendered with the same orthographic camera and lighting as bakeTree.
+// Compact clients never download the two 3D tree files (about 106 MB).
+async function compactTrees() {
+  const dims = [
+    [6.534, 18.991],
+    [6.113, 14.051],
+    [7.023, 14.577],
+    [3.286, 4.74],
+  ];
+  return Promise.all(
+    dims.map(async ([w, h], i) => {
+      const map = await new T.TextureLoader().loadAsync('./trees/tree' + i + '.webp');
+      map.anisotropy = 2;
+      return treeCards(map, w, h);
+    }),
+  );
+}
+function treeCards(map, w, h) {
   const cards = new T.Group();
-  const mat = new T.MeshLambertMaterial({ map: target.texture, side: T.DoubleSide, alphaTest: 0.29 });
+  const mat = new T.MeshLambertMaterial({
+    map,
+    side: T.DoubleSide,
+    alphaTest: map.isRenderTargetTexture ? 0.29 : 0.4,
+  });
   mat.shadowSide = T.DoubleSide;
   for (let i = 0; i < 2; i++) {
     const plane = new T.PlaneGeometry(w, h, 1, 4).translate(0, h / 2, 0).rotateY((Math.PI * i) / 2);
@@ -97,17 +133,18 @@ function bakeTree(renderer, tree) {
   return cards;
 }
 
-export async function vegetation(scene, renderer, climate, progress) {
+export async function vegetation(scene, renderer, climate, progress, compact) {
+  const baked = compact ? compactTrees() : null;
   let loaded = 0;
   const [fir, small, fern, grass, nettle, rockA, rockB, log, stump, moss] = await Promise.all(
-    assets.map(async (name) => {
-      const models = await templates(name);
+    assets.map(async (name, i) => {
+      const models = compact && i < 2 ? [] : await templates(name);
       progress(++loaded);
       return models;
     }),
   );
   const trees = [...fir, ...small];
-  const distant = trees.map((tree) => bakeTree(renderer, tree));
+  const distant = compact ? await baked : trees.map((tree) => bakeTree(renderer, tree));
   const dummy = new T.Object3D(),
     tint = new T.Color();
   function plant(parts, list, shadow, kind = '', layer = 0) {
@@ -152,8 +189,8 @@ export async function vegetation(scene, renderer, climate, progress) {
     align,
     color: range(0.66, 1.13),
   });
-  const stands = trees.map(() => []),
-    near = trees.map(() => []),
+  const stands = distant.map(() => []),
+    near = distant.map(() => []),
     occupied = [];
   for (let i = 0; i < 3400; i++) {
     const z = range(-58, 58),
@@ -169,6 +206,9 @@ export async function vegetation(scene, renderer, climate, progress) {
   }
   // Layer 1 is the main view. The mirror uses layer 2 to avoid redrawing full crowns.
   const forest = [];
+  if (compact) {
+    distant.forEach((tree, i) => plant(tree, stands[i], true, 'tree'));
+  }
   trees.forEach((tree, i) => {
     const close = new Set(near[i]);
     const outer = stands[i].filter((t) => !close.has(t));
@@ -244,6 +284,46 @@ export async function vegetation(scene, renderer, climate, progress) {
     }
   });
 
+  // Keep the full distribution and contact map. Only submit nearby instances
+  // to the GPU, including a margin so leaves don't pop at the screen edge.
+  const frustum = new T.Frustum(),
+    vp = new T.Matrix4(),
+    sphere = new T.Sphere();
+  function trim(mesh, distance, radius, keep = 1) {
+    if (!compact) return;
+    const matrices = mesh.instanceMatrix.array.slice();
+    const colors = mesh.instanceColor.array.slice();
+    const count = mesh.count;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.instanceColor.setUsage(T.DynamicDrawUsage);
+    forest.push((camera) => {
+      let n = 0;
+      for (let i = 0; i < count; i++) {
+        const p = i * 16;
+        sphere.center.fromArray(matrices, p + 12);
+        sphere.radius = radius;
+        const d2 = sphere.center.distanceToSquared(camera.position);
+        if (
+          d2 > distance * distance ||
+          (d2 > 30 && (i * 0.618034) % 1 > keep) ||
+          !frustum.intersectsSphere(sphere)
+        )
+          continue;
+        mesh.instanceMatrix.array.set(matrices.subarray(p, p + 16), 16 * n);
+        mesh.instanceColor.array.set(colors.subarray(3 * i, 3 * i + 3), 3 * n);
+        n++;
+      }
+      mesh.count = n;
+      for (const attribute of [mesh.instanceMatrix, mesh.instanceColor]) {
+        attribute.clearUpdateRanges();
+        if (n) {
+          attribute.addUpdateRange(0, n * attribute.itemSize);
+          attribute.needsUpdate = true;
+        }
+      }
+    });
+  }
   const clearing = (x, z) => x < -4 && x > -10 && z > -2.3 && z < 2;
   function scatter(models, count, extent, min, max, offset, shadow, kind, position) {
     const groups = models.map(() => []);
@@ -256,7 +336,20 @@ export async function vegetation(scene, renderer, climate, progress) {
       const index = Math.floor(random() * models.length);
       groups[index].push(instance(x, z, s, offset, true));
     }
-    groups.forEach((g, i) => plant(models[i], g, shadow, kind, kind ? 1 : 0));
+    const herb = kind === 'herb';
+    const tiny = !kind && max < 0.5;
+    const reach = herb ? 16 : tiny ? 9 : 23;
+    const density = herb ? 0.45 : tiny ? 0.25 : 0.85;
+    groups.forEach((g, i) => {
+      const group = plant(
+        models[i],
+        g,
+        shadow && (!compact || !herb),
+        kind,
+        kind || (compact && tiny) ? 1 : 0,
+      );
+      group?.forEach((mesh) => trim(mesh, reach, herb ? 1.5 : 3, density));
+    });
   }
   const rocks = rockA.concat(rockB);
   scatter(rocks, 380, 34, 0.18, 0.95, 0.26, true, '', () => range(-0.9, 4.5));
@@ -268,7 +361,7 @@ export async function vegetation(scene, renderer, climate, progress) {
   scatter(grass.slice(0, 6), 2600, 28, 0.95, 2.45, 0.014, false, 'herb', () => random() ** 1.5 * 7);
   scatter([nettle[4], nettle[5]], 430, 30, 1.4, 3.5, 0.01, false, 'herb', () => range(0.45, 9));
   scatter(moss, 880, 26, 2, 5, 0.002, false, 'herb', () => range(0.05, 1.1));
-  blades(scene, climate);
+  trim(blades(scene, climate), 19, 1, 0.51);
   // Short grass in the clearing, leaving the herd's feet visible.
   const tufts = [];
   for (let i = 0; i < 510; i++) {
@@ -276,7 +369,7 @@ export async function vegetation(scene, renderer, climate, progress) {
       z = range(-2.3, 2);
     if (height(x, z) > 0.04) tufts.push(instance(x, z, range(0.42, 1.04), 0.008, true));
   }
-  plant(grass[1], tufts, false, 'herb', 1);
+  plant(grass[1], tufts, false, 'herb', 1).forEach((m) => trim(m, 10, 1, 0.4));
   // Patches of gravel and small stones continue below the waterline.
   const cobbleGeo = new T.IcosahedronGeometry(1, 1);
   const cobbles = new T.InstancedMesh(
@@ -302,7 +395,30 @@ export async function vegetation(scene, renderer, climate, progress) {
   cobbles.layers.set(1);
   cobbles.receiveShadow = true;
   scene.add(cobbles);
-  return (camera) => forest.forEach((update) => update(camera));
+  trim(cobbles, 8, 1, 0.28);
+  const eye = new T.Vector3(Infinity, Infinity, Infinity),
+    aim = new T.Quaternion();
+  let aspect = 0,
+    fov = 0;
+  return (camera) => {
+    if (compact) {
+      if (
+        eye.distanceToSquared(camera.position) < 0.04 &&
+        aim.angleTo(camera.quaternion) < 0.035 &&
+        aspect === camera.aspect &&
+        fov === camera.fov
+      )
+        return;
+      eye.copy(camera.position);
+      aim.copy(camera.quaternion);
+      aspect = camera.aspect;
+      fov = camera.fov;
+      frustum.setFromProjectionMatrix(
+        vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      );
+    }
+    forest.forEach((update) => update(camera));
+  };
 }
 
 function blades(scene, climate) {
@@ -367,4 +483,5 @@ function blades(scene, climate) {
   mesh.receiveShadow = true;
   mesh.layers.set(1);
   scene.add(mesh);
+  return mesh;
 }

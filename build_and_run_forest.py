@@ -17,7 +17,7 @@ BASE_DIR   = Path(__file__).resolve().parent
 OLD_CACHE  = Path.home() / "adg_forest_assets"
 MODELS_DIR = BASE_DIR / "models"
 OPT_DIR    = BASE_DIR / "models_opt"
-HTML_PATH  = BASE_DIR / "adg_forest_real.html"
+HTML_PATH  = BASE_DIR / "forest" / "index.html"
 
 API = "https://api.polyhaven.com"
 UA  = {"User-Agent": "ADGStudios-ForestV3/1.0 (https://polyhaven.com)"}
@@ -80,7 +80,7 @@ def copy_old(rel: Path):
 
 def step_download(force=False):
     print("\n[1/4] Checking Poly Haven CC0 assets...", flush=True)
-    rel_h = Path("hdri") / f"{HDRI_ID}_2k.hdr"
+    rel_h = Path("hdri") / f"{HDRI_ID}_2k_v2.hdr"
     if not copy_old(rel_h):
         try:
             hinfo = ph_json(f"{API}/files/{HDRI_ID}").get("hdri", {})
@@ -116,7 +116,7 @@ def step_download(force=False):
             print(f"  [warn ground PBR] {e}")
 
     for aid in BUDGETS:
-        if not force and (OPT_DIR / f"{aid}.glb").is_file():
+        if not force and (OPT_DIR / f"{aid}_v2.glb").is_file():
             continue
         rel_dir = Path("models") / f"{aid}_1k"
         expected = BASE_DIR / rel_dir / f"{aid}_1k.gltf"
@@ -169,7 +169,7 @@ def tris(o):
 
 for aid, target in budgets.items():
     gltf_in = src / f"{aid}_1k" / f"{aid}_1k.gltf"
-    glb_out = dst / f"{aid}.glb"
+    glb_out = dst / f"{aid}_v2.glb"
     if not gltf_in.exists():
         continue
 
@@ -222,7 +222,7 @@ def step_optimize(skip=False, force=False):
         print("  [--skip-opt] Keeping existing models_opt/ files.", flush=True)
         return
     OPT_DIR.mkdir(parents=True, exist_ok=True)
-    missing = [aid for aid in BUDGETS if not (OPT_DIR / f"{aid}.glb").exists()]
+    missing = [aid for aid in BUDGETS if not (OPT_DIR / f"{aid}_v2.glb").exists()]
     if not missing and not force:
         print("  Using cached GLBs.", flush=True)
         return
@@ -250,11 +250,6 @@ def step_optimize(skip=False, force=False):
 
 def check_scene():
     print(f"\n[3/4] Checking {HTML_PATH.name}...", flush=True)
-    # Older releases generated the root HTML file on every run. Keep a
-    # recoverable entry point while respecting any local edits to that file.
-    template = BASE_DIR / "forest" / "index.html"
-    if not HTML_PATH.exists() and template.is_file():
-        shutil.copyfile(template, HTML_PATH)
     modules = (
         "main.js", "springbok.glb", "springbok.js", "terrain.js", "vegetation.js", "lens.js",
         "water.js", "gsr.js", "atmosphere.js", "style.css", "vendor/three.module.min.js",
@@ -262,13 +257,12 @@ def check_scene():
         "vendor/controls/OrbitControls.js", "vendor/objects/Reflector.js",
         "vendor/utils/BufferGeometryUtils.js",
     )
-    required = [HTML_PATH, BASE_DIR / "hdri" / f"{HDRI_ID}_2k.hdr"]
+    required = [HTML_PATH, BASE_DIR / "hdri" / f"{HDRI_ID}_2k_v2.hdr"]
     required.extend(BASE_DIR / "forest" / name for name in modules)
     required.extend(BASE_DIR / "tex" / GROUND_ID / f"{GROUND_ID}_{kind}_2k.jpg"
                     for kind in ("diff", "nor", "rough"))
-    for aid in BUDGETS:
-        if not (OPT_DIR / f"{aid}.glb").is_file():
-            required.append(MODELS_DIR / f"{aid}_1k" / f"{aid}_1k.gltf")
+    required.extend(OPT_DIR / f"{aid}_v2.glb" for aid in BUDGETS)
+    required.extend(BASE_DIR / "forest" / "trees" / f"tree{i}.webp" for i in range(4))
     missing = [str(path.relative_to(BASE_DIR)) for path in required if not path.is_file()]
     if missing:
         raise SystemExit("Missing scene files:\n  " + "\n  ".join(missing))
@@ -297,11 +291,6 @@ def step_serve(open_browser=True):
     os.chdir(BASE_DIR)
 
     class QuietHandler(http.server.SimpleHTTPRequestHandler):
-        def do_GET(self):
-            if self.path == "/":
-                self.path = "/" + HTML_PATH.name
-            super().do_GET()
-
         def log_message(self, fmt, *args):
             pass
 
@@ -309,7 +298,7 @@ def step_serve(open_browser=True):
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 8000), QuietHandler)
     except OSError:
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
-    url = f"http://127.0.0.1:{server.server_port}/{HTML_PATH.name}"
+    url = f"http://127.0.0.1:{server.server_port}/{HTML_PATH.relative_to(BASE_DIR).as_posix()}"
     print(f"\n[4/4] Serving at {url}  (Ctrl+C to stop)\n", flush=True)
     if open_browser:
         threading.Thread(target=launch_browser, args=(url,), daemon=True).start()

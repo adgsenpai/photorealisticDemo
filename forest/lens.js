@@ -6,7 +6,7 @@ const vertexShader = `
   void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}
 `;
 
-export function lens(renderer, scene, camera, { c, sun }) {
+export function lens(renderer, scene, camera, { c, sun }, compact) {
   const screen = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const type = renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType;
   const frame = new T.WebGLRenderTarget(1, 1, { type, depthTexture: new T.DepthTexture(1, 1) });
@@ -294,7 +294,8 @@ export function lens(renderer, scene, camera, { c, sun }) {
     for (const buffer of halos) buffer.setSize(Math.ceil(width / 4), Math.ceil(height / 4));
     for (const target of history) target.setSize(width, height);
     sample = 0;
-    scattering.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
+    const downsample = compact ? 3 : 2;
+    scattering.setSize(Math.ceil(width / downsample), Math.ceil(height / downsample));
     uniforms.pixel.value.set(1 / width, 1 / height);
   }
   function render(options) {
