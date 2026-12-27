@@ -241,7 +241,7 @@ function animal(scene, source, x, z, yaw, size, phase, hornSize) {
   };
 }
 export async function herd(scene) {
-  const gltf = await new GLTFLoader().loadAsync('./forest/springbok.glb');
+  const gltf = await new GLTFLoader().loadAsync('./springbok.glb');
   const source = gltf.scene.children[0];
   const animals = [
     animal(scene, source, -6.48, 0.39, 1.265, 0.85, 0, 0.86),

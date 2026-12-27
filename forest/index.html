@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>ADG Studios · Stillwater</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./forest/style.css" />
+    <link rel="stylesheet" href="./style.css" />
     <script type="importmap">
       {
-        "imports": { "three": "./forest/vendor/three.module.min.js", "three/addons/": "./forest/vendor/" }
+        "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/" }
       }
     </script>
   </head>
@@ -251,6 +251,6 @@
       if (location.protocol === 'file:')
         report({ message: 'Run python3 build_and_run_forest.py from the project folder.' });
     </script>
-    <script type="module" src="./forest/main.js"></script>
+    <script type="module" src="./main.js"></script>
   </body>
 </html>
