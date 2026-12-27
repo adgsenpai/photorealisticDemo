@@ -243,9 +243,10 @@ export function lens(renderer, scene, camera, { c, sun }, compact) {
         vec3 disk=col;
         float total=1.;
         mat2 rotate=mat2(rotation,vec2(-rotation.y,rotation.x));
-        for(int tap=0;tap<24;tap++){
+        const int taps=${compact ? 12 : 24};
+        for(int tap=0;tap<taps;tap++){
           float i=float(tap)+.5;
-          vec2 uv=vUv+rotate*vec2(cos(2.4*i),sin(2.4*i))*pixel*coc*sqrt(i/24.);
+          vec2 uv=vUv+rotate*vec2(cos(2.4*i),sin(2.4*i))*pixel*coc*sqrt(i/float(taps));
           float sampleZ=zdist(uv);
           // Distant trees and sky belong to the same defocused layer.
           float valid=smoothstep(.80,.99,sampleZ/min(z,focalDistance*1.56));

@@ -14,7 +14,7 @@ The supplied cache and bundled Three.js r170 modules work offline. Use `--no-bro
 
 ## Browser performance
 
-Open [the published demo](https://adgsenpai.github.io/photorealisticDemo/forest/index.html?v=5) and check **Quality** for the active WebGL renderer, geometry mode and internal resolution. Chrome can choose integrated graphics for ordinary tabs even if the local launcher uses NVIDIA PRIME.
+Open [the published demo](https://adgsenpai.github.io/photorealisticDemo/forest/index.html?v=6) and check **Quality** for the active WebGL renderer, geometry mode and internal resolution. Chrome can choose integrated graphics for ordinary tabs even if the local launcher uses NVIDIA PRIME.
 
 * [Compact forest](https://adgsenpai.github.io/photorealisticDemo/forest/index.html?detail=compact) starts on the Adaptive preset. It uses crossed tree images baked from the original meshes, reducing initial downloads by about 106 MB. It also trims ground cover outside the camera view, reduces the terrain grid and refreshes reflections and shadows less often. Automatic resolution starts at up to 810,000 pixels, then adjusts with frame rate.
 * [Full forest](https://adgsenpai.github.io/photorealisticDemo/forest/index.html?detail=full) starts on High, with 3D trees near the camera and denser ground cover. Use this mode for close inspection on a discrete GPU.

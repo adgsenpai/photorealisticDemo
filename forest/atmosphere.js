@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { random, range, smooth, height } from './terrain.js?v=5';
+import { random, range, smooth, height } from './terrain.js?v=6';
 
 export function atmosphere(scene) {
   const sun = new T.DirectionalLight(),

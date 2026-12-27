@@ -11,7 +11,7 @@ import {
   height,
   slope,
   contact,
-} from './terrain.js?v=5';
+} from './terrain.js?v=6';
 
 const up = new T.Vector3(0, 1, 0);
 const assets = [
@@ -338,8 +338,8 @@ export async function vegetation(scene, renderer, climate, progress, compact) {
     }
     const herb = kind === 'herb';
     const tiny = !kind && max < 0.5;
-    const reach = herb ? 16 : tiny ? 9 : 23;
-    const density = herb ? 0.45 : tiny ? 0.25 : 0.85;
+    const reach = herb ? 15 : tiny ? 9 : 22;
+    const density = herb ? 0.32 : tiny ? 0.25 : 0.75;
     groups.forEach((g, i) => {
       const group = plant(
         models[i],
@@ -361,7 +361,7 @@ export async function vegetation(scene, renderer, climate, progress, compact) {
   scatter(grass.slice(0, 6), 2600, 28, 0.95, 2.45, 0.014, false, 'herb', () => random() ** 1.5 * 7);
   scatter([nettle[4], nettle[5]], 430, 30, 1.4, 3.5, 0.01, false, 'herb', () => range(0.45, 9));
   scatter(moss, 880, 26, 2, 5, 0.002, false, 'herb', () => range(0.05, 1.1));
-  trim(blades(scene, climate), 19, 1, 0.51);
+  trim(blades(scene, climate), 17, 1, 0.36);
   // Short grass in the clearing, leaving the herd's feet visible.
   const tufts = [];
   for (let i = 0; i < 510; i++) {
@@ -369,7 +369,7 @@ export async function vegetation(scene, renderer, climate, progress, compact) {
       z = range(-2.3, 2);
     if (height(x, z) > 0.04) tufts.push(instance(x, z, range(0.42, 1.04), 0.008, true));
   }
-  plant(grass[1], tufts, false, 'herb', 1).forEach((m) => trim(m, 10, 1, 0.4));
+  plant(grass[compact ? 4 : 1], tufts, false, 'herb', 1).forEach((m) => trim(m, 10, 1, 0.4));
   // Patches of gravel and small stones continue below the waterline.
   const cobbleGeo = new T.IcosahedronGeometry(1, 1);
   const cobbles = new T.InstancedMesh(

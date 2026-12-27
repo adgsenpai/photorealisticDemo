@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { height } from './terrain.js?v=5';
+import { height } from './terrain.js?v=6';
 
 // Periodic slopes of a short, wind-driven wave field. Integer frequencies
 // tile seamlessly. Separate X/Z tables avoid per-texel trigonometry.

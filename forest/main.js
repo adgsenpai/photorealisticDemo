@@ -1,12 +1,12 @@
-import { herd } from './springbok.js?v=5';
+import { herd } from './springbok.js?v=6';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js?v=2';
-import { ground, river, height } from './terrain.js?v=5';
-import { atmosphere } from './atmosphere.js?v=5';
-import { creek } from './water.js?v=5';
-import { vegetation } from './vegetation.js?v=5';
-import { lens } from './lens.js?v=5';
+import { ground, river, height } from './terrain.js?v=6';
+import { atmosphere } from './atmosphere.js?v=6';
+import { creek } from './water.js?v=6';
+import { vegetation } from './vegetation.js?v=6';
+import { lens } from './lens.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const options = {};
@@ -372,7 +372,7 @@ async function start() {
       (n) => progress(16 + n * 7, 'Growing the forest · ' + n + ' / 10'),
       compact,
     ),
-    herd(scene),
+    herd(scene, compact),
     floor,
   ]);
   env.mapping = T.EquirectangularReflectionMapping;

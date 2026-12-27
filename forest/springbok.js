@@ -1,10 +1,10 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { height, contact, smooth } from './terrain.js?v=5';
+import { height, contact, smooth } from './terrain.js?v=6';
 
 // The Mint GLB is a single static mesh. Work in its local coordinates (+Z forward)
 // to fit a pose to the slope, then bind the skin to a short articulated spine.
-function animal(scene, source, x, z, yaw, size, phase, hornSize) {
+function animal(scene, source, compact, x, z, yaw, size, phase, hornSize) {
   const ground = height(x, z),
     verts = source.geometry.clone(),
     p = verts.attributes.position;
@@ -169,7 +169,9 @@ function animal(scene, source, x, z, yaw, size, phase, hornSize) {
   // Skinned, combed fur shells soften the silhouette in the close camera.
   // All layers share the body's geometry, UVs and animation matrices.
   const shells = [];
-  for (let layer = 1; layer <= 5; layer++) {
+  // Two spaced shells retain the silhouette on integrated GPUs without
+  // shading the whole coat five times. Keep the same strand lengths.
+  for (const layer of compact ? [1, 4] : [1, 2, 3, 4, 5]) {
     const material = mat.clone();
     // Composite from the skin out. Binary alpha cutouts made individual
     // sub-pixel hairs punch holes in the depth used by focus and shading.
@@ -215,7 +217,7 @@ function animal(scene, source, x, z, yaw, size, phase, hornSize) {
   }
   return (time, camera) => {
     const distance = mesh.position.distanceTo(camera.position);
-    for (const shell of shells) shell.visible = distance < 6.5;
+    for (const shell of shells) shell.visible = distance < (compact ? 5.25 : 6.5);
     const t = time + phase;
     const blink = Math.pow(Math.max(0, Math.cos(t * 1.64 + 0.9)), 670);
     for (const eye of eyes) eye.scale.y = 0.017 * (1 - blink * 0.94);
@@ -240,13 +242,13 @@ function animal(scene, source, x, z, yaw, size, phase, hornSize) {
     ribs.scale.x = 1 + 0.022 * Math.sin(t * 2.54);
   };
 }
-export async function herd(scene) {
+export async function herd(scene, compact) {
   const gltf = await new GLTFLoader().loadAsync('./springbok.glb');
   const source = gltf.scene.children[0];
   const animals = [
-    animal(scene, source, -6.48, 0.39, 1.265, 0.85, 0, 0.86),
-    animal(scene, source, -9.17, 0.57, 0.65, 0.76, 6.7, 0.65),
-    animal(scene, source, -8.82, -0.93, 1.94, 0.73, 10, 0.51),
+    animal(scene, source, compact, -6.48, 0.39, 1.265, 0.85, 0, 0.86),
+    animal(scene, source, compact, -9.17, 0.57, 0.65, 0.76, 6.7, 0.65),
+    animal(scene, source, compact, -8.82, -0.93, 1.94, 0.73, 10, 0.51),
   ];
   return (time, camera) => animals.forEach((move) => move(time, camera));
 }
