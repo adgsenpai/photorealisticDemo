@@ -46,7 +46,7 @@ export async function ground(scene, climate) {
   const maps = await Promise.all(
     ['diff', 'nor', 'rough'].map(async (key) => {
       const t = await new T.TextureLoader().loadAsync(
-        './tex/brown_mud_leaves_01/brown_mud_leaves_01_' + key + '_2k.jpg',
+        '../tex/brown_mud_leaves_01/brown_mud_leaves_01_' + key + '_2k.jpg',
       );
       t.wrapS = t.wrapT = T.RepeatWrapping;
       if (key === 'diff') t.colorSpace = T.SRGBColorSpace;
