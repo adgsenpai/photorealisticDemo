@@ -18,7 +18,7 @@ const assets = [
 const loader = new GLTFLoader();
 
 async function templates(name) {
-  const gltf = await loader.loadAsync('../models_opt/' + name + '.glb');
+  const gltf = await loader.loadAsync('../models_opt/' + name + '_v2.glb');
   // A glTF root is one specimen. Keep its material primitives together, remove the display layout.
   return gltf.scene.children.map((root) => {
     root.position.set(0, 0, 0);
