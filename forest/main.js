@@ -2,7 +2,7 @@ import { herd } from './springbok.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { ground, river, height } from './terrain.js';
+import { ground, river, height } from './terrain.js?v=2';
 import { atmosphere } from './atmosphere.js';
 import { creek } from './water.js';
 import { vegetation } from './vegetation.js';
