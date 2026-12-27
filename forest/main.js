@@ -1,12 +1,12 @@
-import { herd } from './springbok.js';
+import { herd } from './springbok.js?v=2';
 import * as T from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { ground, river, height } from './terrain.js?v=2';
-import { atmosphere } from './atmosphere.js';
-import { creek } from './water.js';
-import { vegetation } from './vegetation.js';
-import { lens } from './lens.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js?v=2';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js?v=2';
+import { ground, river, height } from './terrain.js?v=3';
+import { atmosphere } from './atmosphere.js?v=2';
+import { creek } from './water.js?v=2';
+import { vegetation } from './vegetation.js?v=2';
+import { lens } from './lens.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const options = {};
